@@ -8,11 +8,13 @@ namespace Matheel;
 /** A client for the Matheel API; the key is optional on the sandbox. */
 class Matheel
 {
-    public const VERSION = '0.3.0';
+    public const VERSION = '0.3.1';
     public const DEFAULT_BASE_URL = 'https://matheel.app';
 
     /** 422 codes that are the document's own fault: fix the input, never resend it unchanged. */
-    private const PERMANENT = ['zatca_rejected', 'invalid', 'missing_fields', 'invalid_amount', 'validation_failed'];
+    private const PERMANENT = [
+        'zatca_rejected', 'invalid', 'missing_fields', 'invalid_amount', 'validation_failed', 'unknown_field', 'misplaced_field',
+    ];
 
     private const TELR_FIELDS = [
         'tran_store', 'tran_type', 'tran_class', 'tran_test', 'tran_ref', 'tran_prevref', 'tran_firstref', 'tran_order',
@@ -128,8 +130,12 @@ class Matheel
         }
         unset($options['retries'], $options['uuid']);
         for ($attempt = 0; ; $attempt++) {
+            $token = $store->read();
+            if ($token === '') { // a setup mistake, not the document's fault: nothing is sent and PdoQueue keeps the row queued
+                throw new \LogicException('No device token: save the device_token from onboard() first (PdoQueue: $queue->setToken($deviceToken)).');
+            }
             try {
-                $res = $this->fileInvoice(['deviceToken' => $store->read(), 'invoice' => $invoice] + $options);
+                $res = $this->fileInvoice(['deviceToken' => $token, 'invoice' => $invoice] + $options);
             } catch (MatheelError $e) {
                 if ($attempt >= $retries || $e->status !== 409) {
                     throw $e;

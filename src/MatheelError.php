@@ -16,6 +16,8 @@ class MatheelError extends \RuntimeException
     public $errorCode;
     /** @var int|null */
     public $retryAfter;
+    /** @var string|null The request field the API named (body.error.field). */
+    public $field;
 
     /** Builds the error from the HTTP status, the parsed response body and the Retry-After seconds. @param mixed $body */
     public function __construct(int $status, $body, ?int $retryAfter = null)
@@ -24,7 +26,18 @@ class MatheelError extends \RuntimeException
         $this->body = $body;
         $this->retryAfter = $retryAfter;
         $this->errorCode = self::codeOf($status, $body);
-        parent::__construct("Matheel {$status}: {$this->errorCode}", $status);
+        $error = is_array($body) && is_array($body['error'] ?? null) ? $body['error'] : (is_array($body) ? $body : []);
+        $this->field = is_string($error['field'] ?? null) ? $error['field'] : null;
+        $message = $error['message'] ?? $error['detail'] ?? null;
+        $text = is_string($message) && $message !== '' ? ": $message" : '';
+        $fields = [];
+        foreach (is_array($error['fields'] ?? null) ? $error['fields'] : [] as $f) {
+            $fields[] = is_array($f) ? ($f['field'] ?? '') : $f;
+        }
+        if ($this->field !== null || $fields) {
+            $text .= $this->field !== null ? " (field: {$this->field})" : ' (fields: ' . implode(', ', $fields) . ')';
+        }
+        parent::__construct("Matheel {$status} {$this->errorCode}{$text}", $status);
     }
 
     /** The error code: `error` (a string or `{code}`), else `zatca_rejected` when ZATCA's `errors` are present. @param mixed $body */

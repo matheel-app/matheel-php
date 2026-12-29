@@ -153,8 +153,6 @@ Tests: `php tests/run.php` (one live sandbox filing; `MATHEEL_OFFLINE=1` skips i
 Docs: https://matheel.app/en/docs · PHP guide: https://matheel.app/en/zatca-integration/php ·
 API reference for agents: https://matheel.app/llms.txt
 
-Guides: [custom ERP or POS](https://matheel.app/en/zatca-api-for-custom-erp) · [restaurants with branches](https://matheel.app/en/zatca-for-restaurants) · [what integration costs](https://matheel.app/en/zatca-integration-cost)
-
 ## عربي
 
 مكتبة ماثل الرسمية لـ PHP: أرسل فاتورة زاتكا (المرحلة الثانية) بطلب واحد، ويرجع لك رد الهيئة والـ XML والـ QR والـ PDF.

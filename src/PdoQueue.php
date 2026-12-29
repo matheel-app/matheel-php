@@ -86,6 +86,9 @@ final class PdoQueue
     /** Saves the device token from onboarding (or a renewal), under the same lock as filing. */
     public function setToken(string $token): void
     {
+        if (trim($token) === '') {
+            throw new \InvalidArgumentException('setToken needs the device_token from onboarding; this one is empty (is the environment variable set?)');
+        }
         $this->lock();
         try {
             $st = $this->db->prepare('SELECT 1 FROM matheel_device WHERE id = ?');

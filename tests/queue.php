@@ -192,6 +192,13 @@ $q->process();
 ok($q->get('p-1')['status'] === 'reported' && token($pdo) === 't1', 'the retry is replayed (200 replayed) and saved');
 ok($api->calls[1]['invoice']['uuid'] === $api->calls[0]['invoice']['uuid'] && $api->calls[1]['device_token'] === 't0', 'same uuid, same token');
 
+// No token (a missing env var, a row never filled): a setup error, never a rejected payment.
+[$q, $api, $pdo] = fresh();
+ok(thrown(function () use ($q) { $q->setToken(''); }) instanceof InvalidArgumentException && token($pdo) === 't0', 'setToken refuses an empty token');
+$pdo->exec('DELETE FROM matheel_device');
+$e = thrown(function () use ($q, $sale) { $q->invoice('no-token', $sale); });
+ok($e instanceof LogicException && $q->get('no-token')['status'] === 'queued' && $api->calls === [], 'no token: throws, the row stays queued, nothing is sent');
+
 // 409 already_filed: ZATCA accepted this uuid earlier and the answer was lost. Filed, never resent, flagged (no XML).
 [$q, $api, $pdo] = fresh();
 $api->answers = [[0, ['error' => 'network_error']]];

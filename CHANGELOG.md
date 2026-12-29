@@ -1,3 +1,9 @@
+## 0.3.1
+
+* The exception message now carries the API's own message and field (`Matheel 422 unknown_field: … (field: invoice.line_items[0].discont)`); new `MatheelError::$field`.
+* An empty or missing device token no longer marks a payment `rejected`: `fileWithStore` throws `LogicException` before sending (the `PdoQueue` row stays `queued`), and `setToken('')` is refused.
+* `unknown_field` and `misplaced_field` are `permanent`.
+
 ## 0.3.0
 
 * `fileWithStore`: takes a `uuid` option (else generates one, the same for every retry inside the call); on 409

@@ -208,6 +208,15 @@ check('fileWithStore: a 200 without device_token throws invalid_response and wri
     eq([], $store->writes);
 });
 
+check('the exception carries the API message and field; an empty token sends nothing', function () {
+    $e = new MatheelError(422, ['error' => ['code' => 'unknown_field', 'field' => 'invoice.x', 'message' => 'Not a field.']]);
+    eq(['Matheel 422 unknown_field: Not a field. (field: invoice.x)', 'invoice.x', 'permanent'], [$e->getMessage(), $e->field, Matheel::classify($e)]);
+    eq('Matheel 401 invalid_api_key', (new MatheelError(401, ['error' => 'invalid_api_key']))->getMessage());
+    $m = new MockMatheel([]);
+    $thrown = throws(function () use ($m) { $m->fileWithStore(new MemoryStore(''), []); });
+    eq([true, 0], [$thrown instanceof LogicException, count($m->calls)]);
+});
+
 check('classify follows the filing contract', function () {
     $cases = [
         [0, ['error' => 'network_error'], 'retryable'], [504, ['error' => ['code' => 'filing_outcome_unknown']], 'retryable'],
